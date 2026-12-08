@@ -93,7 +93,7 @@ export function renderTeamsImage(data: TeamsImageData, photo: File | null): Prom
     if (data.keepers.length) {
       ctx.fillStyle = "#ffffff";
       ctx.font = font(700, 34);
-      ctx.fillText(`Goleiros: ${data.keepers.map((player) => player.name).join(" e ")}`, WIDTH / 2, footerY + 50);
+      ctx.fillText(`Goleiros: ${data.keepers.map((player) => player.name).join(", ")}`, WIDTH / 2, footerY + 50);
     }
 
     ctx.fillStyle = GOLD;

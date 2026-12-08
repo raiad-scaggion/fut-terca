@@ -826,6 +826,11 @@ body {
   border-radius: 6px;
 }
 
+.segmented--wrap {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+}
+
 .segmented__btn {
   min-height: 44px;
   padding: 0 12px;

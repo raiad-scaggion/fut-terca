@@ -56,10 +56,10 @@ describe("togglePlayer", () => {
     expect(togglePlayer(added, "p0", "line").selectedIds).toEqual([]);
   });
 
-  it("stops at 16 outfield players and 2 keepers", () => {
+  it("stops at 16 outfield players but takes any number of keepers", () => {
     expect(togglePlayer(selected(16), "p16", "line").selectedIds).toHaveLength(16);
     const twoKeepers = togglePlayer(togglePlayer(empty, "k1", "keeper"), "k2", "keeper");
-    expect(togglePlayer(twoKeepers, "k3", "keeper").keeperIds).toEqual(["k1", "k2"]);
+    expect(togglePlayer(twoKeepers, "k3", "keeper").keeperIds).toEqual(["k1", "k2", "k3"]);
   });
 
   it("takes a removed player off their team", () => {
@@ -82,8 +82,8 @@ describe("togglePlayer", () => {
   });
 
   it("keeps a player where they are when the other slot is full", () => {
-    const weekly = { ...selected(1), keeperIds: ["k1", "k2"] };
-    expect(togglePlayer(weekly, "p0", "keeper")).toBe(weekly);
+    const weekly = { ...selected(16), keeperIds: ["k1"] };
+    expect(togglePlayer(weekly, "k1", "line")).toBe(weekly);
   });
 });
 
@@ -109,7 +109,7 @@ describe("fillWithMonthly", () => {
     expect(weekly.selectedIds).toHaveLength(16);
     expect(weekly.selectedIds[0]).toBe("guest");
     expect(weekly.selectedIds).not.toContain("left");
-    expect(weekly.keeperIds).toEqual(["k1", "k2"]);
+    expect(weekly.keeperIds).toEqual(["k1", "k2", "k3"]);
   });
 
   it("never adds a Legend, even one marked as mensalista", () => {
@@ -174,10 +174,12 @@ describe("setTeamColor", () => {
 });
 
 describe("isReadyToConfirm", () => {
-  it("needs full teams and 2 keepers", () => {
+  it("needs full teams and at least 2 keepers", () => {
     const drawn = drawTeams(selected(16), LINE, new Map());
     expect(isReadyToConfirm(drawn)).toBe(false);
+    expect(isReadyToConfirm({ ...drawn, keeperIds: ["k1"] })).toBe(false);
     expect(isReadyToConfirm({ ...drawn, keeperIds: ["k1", "k2"] })).toBe(true);
+    expect(isReadyToConfirm({ ...drawn, keeperIds: ["k1", "k2", "k3"] })).toBe(true);
   });
 });
 

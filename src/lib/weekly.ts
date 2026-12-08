@@ -2,7 +2,8 @@ import { balanceTeams, TEAM_COUNT, TEAM_SIZE, type PairHistory } from "./draw";
 import type { Player } from "./players";
 
 export const WEEKLY_LINE_PLAYERS = TEAM_COUNT * TEAM_SIZE;
-export const WEEKLY_KEEPERS = 2;
+// Keepers aren't part of any team, so the night can have any number; each match picks two.
+export const MIN_KEEPERS = 2;
 export const DEFAULT_MATCH_SECONDS = 10 * 60;
 
 export const TEAM_COLORS = ["#f5c842", "#4f9dff", "#e05060", "#3dd68c", "#b57bff", "#ff9a3d", "#f1f2f4", "#ff6fae"];
@@ -80,7 +81,7 @@ export function togglePlayer(weekly: Weekly, playerId: string, slot: Slot): Week
     return freed;
   }
   if (slot === "keeper") {
-    return weekly.keeperIds.length < WEEKLY_KEEPERS ? { ...freed, keeperIds: [...freed.keeperIds, playerId] } : weekly;
+    return { ...freed, keeperIds: [...freed.keeperIds, playerId] };
   }
   return weekly.selectedIds.length < WEEKLY_LINE_PLAYERS ? { ...freed, selectedIds: [...freed.selectedIds, playerId] } : weekly;
 }
@@ -95,7 +96,7 @@ export function fillWithMonthly(weekly: Weekly, players: Player[]): Weekly {
   return {
     ...weekly,
     selectedIds: fill(weekly.selectedIds, monthly.filter((player) => player.role === "line"), WEEKLY_LINE_PLAYERS),
-    keeperIds: fill(weekly.keeperIds, monthly.filter((player) => player.role === "keeper"), WEEKLY_KEEPERS),
+    keeperIds: fill(weekly.keeperIds, monthly.filter((player) => player.role === "keeper"), Infinity),
   };
 }
 
@@ -162,7 +163,7 @@ export function unassignedPlayerIds(weekly: Weekly): string[] {
 }
 
 export function isReadyToConfirm(weekly: Weekly): boolean {
-  return weekly.keeperIds.length === WEEKLY_KEEPERS && weekly.teams.every((team) => team.playerIds.length === TEAM_SIZE);
+  return weekly.keeperIds.length >= MIN_KEEPERS && weekly.teams.every((team) => team.playerIds.length === TEAM_SIZE);
 }
 
 // Circle method: every team plays every other once, spread across rounds.

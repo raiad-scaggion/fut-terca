@@ -25,7 +25,7 @@ import {
   TEAM_COLORS,
   togglePlayer,
   unassignedPlayerIds,
-  WEEKLY_KEEPERS,
+  MIN_KEEPERS,
   WEEKLY_LINE_PLAYERS,
   type Slot,
   type TeamMode,
@@ -48,8 +48,8 @@ function missingForConfirm(weekly: Weekly): string {
   if (weekly.selectedIds.length < WEEKLY_LINE_PLAYERS) {
     return `Faltam ${WEEKLY_LINE_PLAYERS - weekly.selectedIds.length} jogadores de linha.`;
   }
-  if (weekly.keeperIds.length < WEEKLY_KEEPERS) {
-    return `Falta${WEEKLY_KEEPERS - weekly.keeperIds.length > 1 ? "m" : ""} ${WEEKLY_KEEPERS - weekly.keeperIds.length} goleiro${WEEKLY_KEEPERS - weekly.keeperIds.length > 1 ? "s" : ""}.`;
+  if (weekly.keeperIds.length < MIN_KEEPERS) {
+    return `Escolha pelo menos ${MIN_KEEPERS} goleiros.`;
   }
   return "Complete os 4 times para confirmar.";
 }
@@ -157,7 +157,7 @@ function LiveSessionView({ session, byId, isAdmin }: { session: Session; byId: M
           <TeamCard key={team.id} name={team.name} color={team.color} players={pickPlayers(team.playerIds, byId, "line")} />
         ))}
       </div>
-      <p className="draw-keepers">Goleiros: {pickPlayers(session.keeperIds, byId, "keeper").map((player) => player.name).join(" e ")}</p>
+      <p className="draw-keepers">Goleiros: {pickPlayers(session.keeperIds, byId, "keeper").map((player) => player.name).join(", ")}</p>
 
       <ExportTeams
         data={{
@@ -280,7 +280,7 @@ export function SorteioPage() {
   const linePlayers = available.filter((player) => inSlot(player, "line"));
   const unassigned = pickPlayers(unassignedPlayerIds(weekly), byId, "line");
   const lineFull = weekly.selectedIds.length >= WEEKLY_LINE_PLAYERS;
-  const keepersFull = weekly.keeperIds.length >= WEEKLY_KEEPERS;
+  const keepersEnough = weekly.keeperIds.length >= MIN_KEEPERS;
   const manual = weekly.mode === "manual";
 
   const handleAssign = async (playerId: string) => {
@@ -318,8 +318,8 @@ export function SorteioPage() {
             <span className={`draw-counter${lineFull ? " is-full" : ""}`}>
               {weekly.selectedIds.length}/{WEEKLY_LINE_PLAYERS} linha
             </span>
-            <span className={`draw-counter${keepersFull ? " is-full" : ""}`}>
-              {weekly.keeperIds.length}/{WEEKLY_KEEPERS} goleiros
+            <span className={`draw-counter${keepersEnough ? " is-full" : ""}`}>
+              {weekly.keeperIds.length} goleiro{weekly.keeperIds.length === 1 ? "" : "s"}
             </span>
           </div>
         </div>
@@ -352,13 +352,12 @@ export function SorteioPage() {
                 player={player}
                 slot="keeper"
                 selected={selected}
-                disabled={!selected && keepersFull}
                 onClick={() => edit((current) => togglePlayer(current, player.id, "keeper"))}
               />
             );
           })}
         </div>
-        <button type="button" className="button button--ghost draw-add" disabled={keepersFull} onClick={() => setSlotSheet("keeper")}>
+        <button type="button" className="button button--ghost draw-add" onClick={() => setSlotSheet("keeper")}>
           + Outro jogador no gol
         </button>
 

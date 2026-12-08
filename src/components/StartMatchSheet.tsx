@@ -21,16 +21,30 @@ export function StartMatchSheet({ session, match, staleId, byId, onClose }: Star
   const navigate = useNavigate();
   const lastPlayed = [...session.matches].reverse().find((item) => item.keepers);
   const [first, second] = session.keeperIds;
+  const tonight = (id: string | undefined) => (id && session.keeperIds.includes(id) ? id : undefined);
 
-  const [homeKeeper, setHomeKeeper] = useState(lastPlayed?.keepers?.home ?? first);
+  const [homeKeeper, setHomeKeeper] = useState(tonight(lastPlayed?.keepers?.home) ?? first);
+  const [awayKeeper, setAwayKeeper] = useState(() => {
+    const last = tonight(lastPlayed?.keepers?.away);
+    return last && last !== homeKeeper ? last : session.keeperIds.find((id) => id !== homeKeeper) ?? second;
+  });
   const [minutes, setMinutes] = useState(Math.round((lastPlayed?.timer?.durationSec ?? match.timer?.durationSec ?? 600) / 60));
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
 
   const home = session.teams.find((team) => team.id === match.homeId);
   const away = session.teams.find((team) => team.id === match.awayId);
-  const awayKeeper = homeKeeper === first ? second : first;
   const keeperName = (id: string) => byId.get(id)?.name ?? "Goleiro";
+
+  // One keeper can't defend both goals, so picking the other side's keeper swaps them.
+  const pick = (side: "home" | "away", id: string) => {
+    const [mine, other, setMine, setOther] =
+      side === "home" ? [homeKeeper, awayKeeper, setHomeKeeper, setAwayKeeper] : [awayKeeper, homeKeeper, setAwayKeeper, setHomeKeeper];
+    if (id === other) {
+      setOther(mine);
+    }
+    setMine(id);
+  };
 
   const handleStart = async () => {
     setStarting(true);
@@ -58,19 +72,18 @@ export function StartMatchSheet({ session, match, staleId, byId, onClose }: Star
           </button>
         </div>
 
-        <div className="form-field">
-          <span className="form-field__label">Quem defende o {home?.name}?</span>
-          <div className="segmented" role="group" aria-label={`Goleiro do ${home?.name}`}>
-            {session.keeperIds.map((id) => (
-              <button key={id} type="button" className={`segmented__btn${homeKeeper === id ? " is-active" : ""}`} onClick={() => setHomeKeeper(id)}>
-                {keeperName(id)}
-              </button>
-            ))}
+        {([["home", home, homeKeeper], ["away", away, awayKeeper]] as const).map(([side, team, keeper]) => (
+          <div key={side} className="form-field">
+            <span className="form-field__label">Quem defende o {team?.name}?</span>
+            <div className="segmented segmented--wrap" role="group" aria-label={`Goleiro do ${team?.name}`}>
+              {session.keeperIds.map((id) => (
+                <button key={id} type="button" className={`segmented__btn${keeper === id ? " is-active" : ""}`} onClick={() => pick(side, id)}>
+                  {keeperName(id)}
+                </button>
+              ))}
+            </div>
           </div>
-          <p className="draw-hint">
-            {keeperName(awayKeeper)} defende o {away?.name}.
-          </p>
-        </div>
+        ))}
 
         <div className="form-field">
           <span className="form-field__label">Minutos de jogo</span>
